@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>EECSOH Calendar Sync</title>
+  <style>
+    body { width: 380px; margin: 0; padding: 12px; font: 13px system-ui, sans-serif; color: #1b1b1b; }
+    h1 { font-size: 15px; margin: 0 0 8px; }
+    .buttons { display: flex; gap: 8px; margin-bottom: 8px; }
+    button { flex: 1; padding: 7px 10px; font: inherit; font-weight: 600; border-radius: 6px;
+             border: 1px solid #00274c; background: #fff; color: #00274c; cursor: pointer; }
+    button.primary { background: #00274c; color: #ffcb05; }
+    button:disabled { opacity: .5; cursor: default; }
+    #auth { color: #555; margin-bottom: 8px; }
+    #auth.ok { color: #1a7f37; }
+    #auth.bad { color: #b42318; }
+    #log { white-space: pre-wrap; font: 12px ui-monospace, Menlo, monospace; background: #f5f5f5;
+           border-radius: 6px; padding: 8px; max-height: 360px; overflow: auto; margin: 0; }
+    #log:empty { display: none; }
+    .error { color: #b42318; }
+    #prompt { border: 1px solid #e0b000; background: #fff8e1; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+    #prompt ul { margin: 6px 0; padding-left: 18px; max-height: 160px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>EECSOH Calendar Sync</h1>
+  <div id="auth">Checking authentication…</div>
+  <div class="buttons">
+    <button id="authenticate">(Re)authenticate</button>
+    <button id="sync" class="primary">Sync</button>
+  </div>
+  <div id="prompt" hidden>
+    <strong>These calendar events don't match any queue:</strong>
+    <ul id="unmatched"></ul>
+    <div class="buttons">
+      <button id="skip" class="primary">Skip them and sync</button>
+      <button id="cancel">Cancel</button>
+    </div>
+  </div>
+  <pre id="log"></pre>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

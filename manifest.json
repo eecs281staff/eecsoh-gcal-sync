@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "EECSOH Calendar Sync",
+  "version": "1.0.0",
+  "description": "Sync EECSOH queue schedules with the office-hours Google Calendar.",
+  "action": {
+    "default_title": "EECSOH Calendar Sync",
+    "default_popup": "popup.html"
+  },
+  "permissions": ["cookies", "storage", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": [
+    "https://eecsoh.eecs.umich.edu/*",
+    "https://calendar.google.com/*"
+  ]
+}
