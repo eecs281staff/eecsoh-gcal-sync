@@ -22,7 +22,7 @@ export const QUEUE_ID_PATTERN = /^[a-zA-Z0-9]{27}$/; // the server's route patte
 
 // Case-insensitive title/location terms for each queue.
 export const QUEUE_TERMS = {
-  virtual: ["virtual", "online"],
+  virtual: ["virtual", "online", "zoom"],
   proffice: ["proffice"],
   bbb: ["bbb"],
   ugli: ["ugli"],
