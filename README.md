@@ -18,6 +18,9 @@
   `+`/`-` ranges just like the script. If some timed events don't match any
   queue, they are listed and you can skip them and continue, or cancel.
 
+> [!IMPORTANT]
+> Any event whose title or location contains "proffice" are ignored.
+
 Keep the popup open until the log says `Done.`; closing it stops the sync.
 
 ## Settings
