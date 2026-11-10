@@ -1,6 +1,5 @@
-import {
-  API_URL, CALENDAR_URL, QUEUE_IDS, SyncError, buildSchedules, describeChanges,
-} from "./sync-core.js";
+import { API_URL, SyncError, buildSchedules, describeChanges } from "./sync-core.js";
+import { calendarOrigin, loadConfig } from "./config.js";
 
 const SITE = "https://eecsoh.eecs.umich.edu";
 const COOKIE_RULE_ID = 1;
@@ -72,11 +71,14 @@ async function withSessionCookie(session, fn) {
 
 // ---- Sync --------------------------------------------------------------------
 
-async function fetchCalendar() {
+async function fetchCalendar(calendarUrl) {
+  if (!(await chrome.permissions.contains({ origins: [calendarOrigin(calendarUrl)] }))) {
+    throw new SyncError(`No permission to read ${new URL(calendarUrl).origin}. Open Settings and click Save to grant it.`);
+  }
   // Back off when Google rate-limits the feed (429).
   let response;
   for (const delay of [5, 15, 45, 0]) {
-    response = await fetch(CALENDAR_URL, { cache: "no-store" });
+    response = await fetch(calendarUrl, { cache: "no-store" });
     if (response.status !== 429 || !delay) break;
     const wait = Number(response.headers.get("Retry-After")) || delay;
     log(`Calendar feed is rate-limited (429); retrying in ${wait}s...`);
@@ -110,15 +112,20 @@ async function sync() {
   const { session } = await chrome.storage.local.get("session");
   if (!session) throw new SyncError("Not authenticated. Click (Re)authenticate first.");
 
+  const { calendarUrl, queueIds } = await loadConfig();
+  if (!calendarUrl) throw new SyncError("No calendar URL is configured. Add it in Settings.");
+  const queues = Object.keys(queueIds).filter((q) => queueIds[q]);
+  if (!queues.length) throw new SyncError("No queue IDs are configured. Add them in Settings.");
+
   log("Fetching calendar...");
-  const { schedules, unmatched } = buildSchedules(await fetchCalendar());
+  const { schedules, unmatched } = buildSchedules(await fetchCalendar(calendarUrl), queues);
   if (unmatched.length && !(await askSkip(unmatched))) {
     throw new SyncError(`Calendar event "${unmatched[0].title}" does not match any queue`);
   }
 
   await withSessionCookie(session, async () => {
     for (const [queue, desired] of Object.entries(schedules)) {
-      const url = API_URL(QUEUE_IDS[queue]);
+      const url = API_URL(queueIds[queue]);
       const current = await fetch(url, { credentials: "omit", cache: "no-store" });
       if (!current.ok) throw new SyncError(`GET ${url} failed: HTTP ${current.status}`);
       const changes = describeChanges(await current.json(), desired);
@@ -161,4 +168,5 @@ function run(fn) {
 
 $("authenticate").addEventListener("click", run(authenticate));
 $("sync").addEventListener("click", run(sync));
+$("settings").addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
 showAuthStatus();

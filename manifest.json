@@ -7,9 +7,14 @@
     "default_title": "EECSOH Calendar Sync",
     "default_popup": "popup.html"
   },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "permissions": ["cookies", "storage", "declarativeNetRequestWithHostAccess"],
   "host_permissions": [
     "https://eecsoh.eecs.umich.edu/*",
     "https://calendar.google.com/*"
-  ]
+  ],
+  "optional_host_permissions": ["https://*/*"]
 }

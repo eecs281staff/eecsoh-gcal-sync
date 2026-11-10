@@ -2,20 +2,23 @@
 // so this module can also be run (and tested) under Node.
 import ICAL from "./lib/ical.js";
 
-// Fill in the calendar's public iCal (.ics) URL.
-export const CALENDAR_URL = "";
 export const API_URL = (id) => `https://eecsoh.eecs.umich.edu/api/queues/${id}/schedule/`;
 export const TZ = "America/Detroit";
 export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-// Queues that are synced (fill in each queue's ID). Proffice is recognized below
-// but intentionally not synced.
-export const QUEUE_IDS = {
-  virtual: "",
-  bbb: "",
-  ugli: "",
-  leinweber: "",
+// Empty defaults; everything is set on the settings page. A queue whose ID is
+// left blank is not synced. Proffice is recognized below but intentionally never synced.
+export const DEFAULT_CONFIG = {
+  calendarUrl: "",
+  queueIds: {
+    virtual: "",
+    bbb: "",
+    ugli: "",
+    leinweber: "",
+  },
 };
+export const SYNCABLE_QUEUES = Object.keys(DEFAULT_CONFIG.queueIds);
+export const QUEUE_ID_PATTERN = /^[a-zA-Z0-9]{27}$/; // the server's route pattern
 
 // Case-insensitive title/location terms for each queue.
 export const QUEUE_TERMS = {
@@ -141,10 +144,10 @@ function* occurrences(vcalendar, startMs, endMs) {
 
 /**
  * Build {queue: 7 Sunday-first strings of 48 half-hour 'o'/'c' slots} for the
- * seven days starting at midnight today (Detroit).
+ * seven days starting at midnight today (Detroit), for each queue in `queues`.
  * Unmatched timed events are returned rather than prompted for; the caller decides.
  */
-export function buildSchedules(icsText, now = Date.now()) {
+export function buildSchedules(icsText, queues = SYNCABLE_QUEUES, now = Date.now()) {
   const today = detroitParts(now);
   const startMs = detroitToUtc(today.year, today.month, today.day);
   const endDate = new Date(Date.UTC(today.year, today.month - 1, today.day + 7));
@@ -152,7 +155,7 @@ export function buildSchedules(icsText, now = Date.now()) {
 
   const vcalendar = new ICAL.Component(ICAL.parse(icsText));
   const slots = Object.fromEntries(
-    Object.keys(QUEUE_IDS).map((q) => [q, Array.from({ length: 7 }, () => Array(48).fill(CLOSED))]),
+    queues.map((q) => [q, Array.from({ length: 7 }, () => Array(48).fill(CLOSED))]),
   );
   const unmatched = [];
 
@@ -168,7 +171,7 @@ export function buildSchedules(icsText, now = Date.now()) {
       unmatched.push({ title, when });
       continue;
     }
-    if (queue === "proffice") continue;
+    if (!(queue in slots)) continue; // proffice, or a queue with no ID configured
 
     // Round outward to half-hour boundaries (Detroit offsets are whole hours).
     const evEnd = Math.min(e, endMs);

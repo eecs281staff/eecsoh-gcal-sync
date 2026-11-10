@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>EECSOH Calendar Sync settings</title>
+  <style>
+    body { max-width: 560px; margin: 0; padding: 16px; font: 13px system-ui, sans-serif; color: #1b1b1b; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    h2 { font-size: 13px; margin: 16px 0 6px; }
+    label { display: block; margin: 8px 0 3px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 6px 8px; font: 12px ui-monospace, Menlo, monospace;
+            border: 1px solid #bbb; border-radius: 5px; }
+    input.invalid { border-color: #b42318; background: #fff4f2; }
+    .hint { color: #666; margin: 2px 0 0; }
+    .buttons { display: flex; gap: 8px; margin-top: 16px; }
+    button { padding: 7px 14px; font: inherit; font-weight: 600; border-radius: 6px;
+             border: 1px solid #00274c; background: #fff; color: #00274c; cursor: pointer; }
+    button.primary { background: #00274c; color: #ffcb05; }
+    #status { margin-top: 10px; min-height: 1.2em; }
+    #status.ok { color: #1a7f37; }
+    #status.error { color: #b42318; }
+  </style>
+</head>
+<body>
+  <h1>EECSOH Calendar Sync settings</h1>
+  <form id="form" novalidate>
+    <label for="calendarUrl">Calendar iCal (.ics) URL</label>
+    <input id="calendarUrl" type="url" required>
+    <p class="hint">In Google Calendar: Settings → the calendar → “Public address in iCal format”. Not the embed URL.</p>
+
+    <h2>EECSOH queue IDs</h2>
+    <p class="hint">The 27-character ID from <code>eecsoh.eecs.umich.edu/queues/&lt;ID&gt;</code>. Leave one blank to stop syncing that queue.</p>
+    <div id="queues"></div>
+
+    <div class="buttons">
+      <button type="submit" class="primary">Save</button>
+      <button type="button" id="reset">Restore defaults</button>
+    </div>
+    <div id="status"></div>
+  </form>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

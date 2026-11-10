@@ -1,8 +1,8 @@
 # Chrome extension
 
 A browser port of `../sync.py`. Same matching rules and half-hour rounding; it
-produces the same schedules as the script. Set `CALENDAR_URL` and `QUEUE_IDS`
-in `sync-core.js` before use.
+produces the same schedules as the script. Set the calendar URL and queue IDs
+in **Settings** before syncing.
 
 ## Install
 
@@ -24,10 +24,24 @@ in `sync-core.js` before use.
 
 Keep the popup open until the log says `Done.`; closing it stops the sync.
 
+## Settings
+
+Click **Settings** in the popup (or right-click the icon → Options):
+
+- **Calendar iCal URL**: the calendar's public `.ics` address (not the embed
+  URL). Calendars outside `calendar.google.com` trigger a one-time permission
+  prompt on Save.
+- **Queue IDs** for virtual, BBB, UGLI, and Leinweber: the 27-character ID from
+  `eecsoh.eecs.umich.edu/queues/<ID>`. A blank ID means that queue isn't synced;
+  its events are ignored, like proffice.
+
+Settings are saved with `chrome.storage.sync`. **Restore defaults** clears them.
+
 ## Files
 
 - `sync-core.js`: calendar expansion and schedule logic (no `chrome.*`, runs under Node).
 - `popup.html` / `popup.js`: the UI, cookie handling, and API requests.
+- `options.html` / `options.js` / `config.js`: the settings page and stored config.
 - `lib/ical.js`: vendored [ical.js](https://github.com/kewisch/ical.js) 2.1.0 (MPL-2.0) for ICS parsing and recurrence expansion.
 
 `fetch` can't set a `Cookie` header, so during a sync the popup installs a
