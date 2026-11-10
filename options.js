@@ -1,5 +1,5 @@
 import { QUEUE_ID_PATTERN, QUEUE_TERMS, SYNCABLE_QUEUES } from "./sync-core.js";
-import { calendarOrigin, loadConfig, resetConfig, saveConfig } from "./config.js";
+import { calendarOrigin, loadConfig, saveConfig } from "./config.js";
 
 const $ = (id) => document.getElementById(id);
 const status = (text, cls = "") => { $("status").textContent = text; $("status").className = cls; };
@@ -54,13 +54,6 @@ $("form").addEventListener("submit", async (event) => {
   }
   await saveConfig(config);
   status("Saved.", "ok");
-});
-
-$("reset").addEventListener("click", async () => {
-  await resetConfig();
-  await render();
-  readForm();
-  status("Restored defaults.", "ok");
 });
 
 render();

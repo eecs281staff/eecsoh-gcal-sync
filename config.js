@@ -15,10 +15,6 @@ export async function saveConfig(config) {
   await chrome.storage.sync.set({ config });
 }
 
-export async function resetConfig() {
-  await chrome.storage.sync.remove("config");
-}
-
 /** Host-permission pattern needed to fetch the calendar URL. */
 export function calendarOrigin(url) {
   return `${new URL(url).origin}/*`;

@@ -35,7 +35,7 @@ Click **Settings** in the popup (or right-click the icon → Options):
   `eecsoh.eecs.umich.edu/queues/<ID>`. A blank ID means that queue isn't synced;
   its events are ignored, like proffice.
 
-Settings are saved with `chrome.storage.sync`. **Restore defaults** clears them.
+Settings are saved with `chrome.storage.sync`.
 
 ## Files
 
