@@ -1,8 +1,4 @@
-# Chrome extension
-
-A browser port of `../sync.py`. Same matching rules and half-hour rounding; it
-produces the same schedules as the script. Set the calendar URL and queue IDs
-in **Settings** before syncing.
+# EECSOH GCal Sync
 
 ## Install
 
