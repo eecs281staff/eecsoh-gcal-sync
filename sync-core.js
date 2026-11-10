@@ -26,7 +26,7 @@ export const QUEUE_TERMS = {
   proffice: ["proffice"],
   bbb: ["bbb"],
   ugli: ["ugli"],
-  leinweber: ["lcsib", "leinweber", "2421"],
+  leinweber: ["lcsib", "leinweber", "lein", "2421"],
 };
 
 const OPEN = "o";
