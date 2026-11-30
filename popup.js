@@ -57,7 +57,8 @@ async function withSessionCookie(session, fn) {
       condition: {
         urlFilter: `|${SITE}/api/queues/`,
         requestMethods: ["put"],
-        tabIds: [chrome.tabs.TAB_ID_NONE], // only requests from extension pages, not site tabs
+        initiatorDomains: [chrome.runtime.id], // only requests this extension makes
+        tabIds: [chrome.tabs.TAB_ID_NONE], // and not from site tabs
         resourceTypes: ["xmlhttprequest"],
       },
     }],
