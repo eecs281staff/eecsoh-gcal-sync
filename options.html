@@ -46,6 +46,15 @@
     <div id="api-fields" hidden>
       <label for="calendarId">Calendar ID</label>
       <input id="calendarId" spellcheck="false" placeholder="abc123@group.calendar.google.com">
+      <details>
+        <summary>How to find the calendar ID</summary>
+        <ol>
+          <li>Open <a href="https://calendar.google.com/calendar/r/settings" target="_blank">Google Calendar settings</a> and select the calendar.</li>
+          <li>Under <strong>Integrate calendar</strong>, copy the <strong>Calendar ID</strong>.</li>
+          <li>Under <strong>Access permissions for events</strong>, make sure <strong>Make available to public</strong> is on.</li>
+          <li>Paste the ID in the Calendar ID field above.</li>
+        </ol>
+      </details>
       <label for="apiKey">API key</label>
       <input id="apiKey" type="password" spellcheck="false" autocomplete="off" placeholder="AIza...">
       <p class="hint">The calendar must be public. The API key can only read public calendars.</p>
@@ -58,8 +67,6 @@
           <li>Click the new key to edit it. Under <strong>API restrictions</strong>, select <strong>Restrict key</strong> and choose Google Calendar API. Save.</li>
           <li>Paste the key in the API key field above.</li>
         </ol>
-        <p>To find the calendar ID, open Google Calendar. Go to Settings → the calendar → <strong>Integrate calendar</strong>. Copy the <strong>Calendar ID</strong>.</p>
-        <p>The calendar must be public. In the same settings page, under <strong>Access permissions for events</strong>, select <strong>Make available to public</strong>.</p>
       </details>
     </div>
 
