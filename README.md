@@ -77,3 +77,9 @@ recurring events. The schedule rules are the same as for the iCal feed.
 `fetch` can't set a `Cookie` header, so during a sync the popup installs a
 temporary `declarativeNetRequest` session rule that adds the saved cookie to
 the extension's own `PUT`s to `/api/queues/` and removes it afterwards.
+
+When the popup opens, it checks the repository's latest GitHub release (at
+most every 6 hours) and shows a banner if the release's tag is a newer version
+than `version` in `manifest.json`. To publish an update, raise `version` in
+`manifest.json` and create a GitHub release with a matching tag (for example
+`v1.1.0`).

@@ -1,8 +1,10 @@
-import { API_URL, GCAL_API, SyncError, buildSchedules, buildSchedulesFromApi, describeChanges, syncWindow } from "./sync-core.js";
+import { API_URL, GCAL_API, SyncError, buildSchedules, buildSchedulesFromApi, compareVersions, describeChanges, syncWindow } from "./sync-core.js";
 import { calendarOrigin, loadConfig } from "./config.js";
 
 const SITE = "https://eecsoh.eecs.umich.edu";
 const COOKIE_RULE_ID = 1;
+const RELEASES_API = "https://api.github.com/repos/hardy-ethan/eecsoh-gcal-sync/releases/latest";
+const RELEASE_CHECK_MS = 6 * 60 * 60 * 1000; // GitHub allows 60 unauthenticated requests/hour
 
 const $ = (id) => document.getElementById(id);
 const log = (text, cls) => {
@@ -198,6 +200,38 @@ async function sync() {
   log("Done.");
 }
 
+// ---- Update check ------------------------------------------------------------
+
+/** The latest GitHub release as {version, url}, cached for RELEASE_CHECK_MS. */
+async function latestRelease() {
+  const { release } = await chrome.storage.local.get("release");
+  if (release && Date.now() - release.checkedAt < RELEASE_CHECK_MS) return release;
+  const response = await fetch(RELEASES_API, {
+    cache: "no-store",
+    credentials: "omit",
+    headers: { Accept: "application/vnd.github+json" },
+  });
+  if (!response.ok) throw new Error(`GitHub releases: HTTP ${response.status}`);
+  const { tag_name, html_url } = await response.json();
+  const fresh = { version: tag_name, url: html_url, checkedAt: Date.now() };
+  await chrome.storage.local.set({ release: fresh });
+  return fresh;
+}
+
+/** Show a banner when a newer release than the installed version exists. */
+async function checkForUpdate() {
+  try {
+    const { version, url } = await latestRelease();
+    const installed = chrome.runtime.getManifest().version;
+    if (!version || compareVersions(version, installed) <= 0) return;
+    $("update-text").textContent = `Version ${version.replace(/^v/i, "")} is available (you have ${installed}).`;
+    $("update-link").onclick = (e) => { e.preventDefault(); chrome.tabs.create({ url }); };
+    $("update").hidden = false;
+  } catch (e) {
+    console.warn("Update check failed:", e); // offline, rate-limited, or no releases yet
+  }
+}
+
 // ---- Wiring ------------------------------------------------------------------
 
 function run(fn) {
@@ -219,3 +253,4 @@ $("authenticate").addEventListener("click", run(authenticate));
 $("sync").addEventListener("click", run(sync));
 $("settings").addEventListener("click", (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
 showAuthStatus();
+checkForUpdate();

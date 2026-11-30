@@ -20,11 +20,13 @@
     #log:empty { display: none; }
     .error { color: #b42318; }
     #prompt { border: 1px solid #e0b000; background: #fff8e1; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+    #update { border: 1px solid #e0b000; background: #fff8e1; border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
     #prompt ul { margin: 6px 0; padding-left: 18px; max-height: 160px; overflow: auto; }
   </style>
 </head>
 <body>
   <h1>EECSOH Calendar Sync <a id="settings" href="#">Settings</a></h1>
+  <div id="update" hidden><span id="update-text"></span> <a id="update-link" href="#">Get the update</a></div>
   <div id="auth">Checking authentication…</div>
   <div class="buttons">
     <button id="authenticate">(Re)authenticate</button>

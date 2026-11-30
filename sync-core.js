@@ -259,3 +259,17 @@ export function describeChanges(current, desired) {
   }
   return lines;
 }
+
+/**
+ * Compare dotted version strings ("1.2.0", "v1.10"): negative if a < b, 0 if
+ * equal, positive if a > b. A leading "v" and any "-suffix" are ignored.
+ */
+export function compareVersions(a, b) {
+  const parts = (v) => String(v).trim().replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+  const pa = parts(a), pb = parts(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d;
+  }
+  return 0;
+}
