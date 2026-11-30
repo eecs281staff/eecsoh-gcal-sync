@@ -14,20 +14,40 @@ for (const queue of SYNCABLE_QUEUES) {
   $("queues").append(label, input);
 }
 
+const selectedSource = () => document.querySelector('input[name="source"]:checked')?.value ?? "ics";
+function showSource() {
+  const source = selectedSource();
+  $("ics-fields").hidden = source !== "ics";
+  $("api-fields").hidden = source !== "api";
+}
+for (const radio of document.querySelectorAll('input[name="source"]')) radio.addEventListener("change", showSource);
+
 async function render() {
   const config = await loadConfig();
+  document.querySelector(`input[name="source"][value="${config.source}"]`).checked = true;
+  showSource();
   $("calendarUrl").value = config.calendarUrl;
+  $("calendarId").value = config.calendarId;
+  $("apiKey").value = config.apiKey;
   for (const queue of SYNCABLE_QUEUES) $(`queue-${queue}`).value = config.queueIds[queue];
 }
 
 function readForm() {
   const errors = [];
-  const urlInput = $("calendarUrl");
-  const calendarUrl = urlInput.value.trim();
+  const source = selectedSource();
+  const check = (input, ok, message) => {
+    input.classList.toggle("invalid", !ok);
+    if (!ok) errors.push(message);
+  };
+  // Only the selected source's fields are required; the others are kept as typed.
+  const calendarUrl = $("calendarUrl").value.trim();
+  const calendarId = $("calendarId").value.trim();
+  const apiKey = $("apiKey").value.trim();
   let urlOk = false;
   try { urlOk = new URL(calendarUrl).protocol === "https:"; } catch { /* invalid */ }
-  urlInput.classList.toggle("invalid", !urlOk);
-  if (!urlOk) errors.push("Calendar URL must be an https:// URL.");
+  check($("calendarUrl"), source !== "ics" || urlOk, "Calendar URL must be an https:// URL.");
+  check($("calendarId"), source !== "api" || calendarId !== "", "Enter the calendar ID.");
+  check($("apiKey"), source !== "api" || /^\S+$/.test(apiKey), "Enter the API key.");
 
   const queueIds = {};
   for (const queue of SYNCABLE_QUEUES) {
@@ -38,7 +58,7 @@ function readForm() {
     if (!ok) errors.push(`${queue}: queue IDs are 27 letters/digits.`);
     queueIds[queue] = id;
   }
-  return { config: { calendarUrl, queueIds }, errors };
+  return { config: { source, calendarUrl, calendarId, apiKey, queueIds }, errors };
 }
 
 $("form").addEventListener("submit", async (event) => {
@@ -48,9 +68,9 @@ $("form").addEventListener("submit", async (event) => {
 
   // Fetching the calendar needs host access to its site. This must run in the
   // click handler (a user gesture) for Chrome to show the permission prompt.
-  const origins = [calendarOrigin(config.calendarUrl)];
+  const origins = [calendarOrigin(config)];
   if (!(await chrome.permissions.contains({ origins })) && !(await chrome.permissions.request({ origins }))) {
-    return status(`Not saved: the extension needs permission to read ${new URL(config.calendarUrl).origin}.`, "error");
+    return status(`Not saved: the extension needs permission to read ${origins[0].slice(0, -2)}.`, "error");
   }
   await saveConfig(config);
   status("Saved.", "ok");

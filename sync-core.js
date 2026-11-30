@@ -9,7 +9,10 @@ export const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // Empty defaults; everything is set on the settings page. A queue whose ID is
 // left blank is not synced. Proffice is recognized below but intentionally never synced.
 export const DEFAULT_CONFIG = {
+  source: "ics", // "ics" (public iCal URL) or "api" (Google Calendar API key)
   calendarUrl: "",
+  calendarId: "",
+  apiKey: "",
   queueIds: {
     virtual: "",
     bbb: "",
@@ -18,6 +21,7 @@ export const DEFAULT_CONFIG = {
   },
 };
 export const SYNCABLE_QUEUES = Object.keys(DEFAULT_CONFIG.queueIds);
+export const GCAL_API = "https://www.googleapis.com/calendar/v3";
 export const QUEUE_ID_PATTERN = /^[a-zA-Z0-9]{27}$/; // the server's route pattern
 
 // Case-insensitive title/location terms for each queue.
@@ -142,29 +146,76 @@ function* occurrences(vcalendar, startMs, endMs) {
   }
 }
 
+/** [startMs, endMs): the seven days starting at midnight today (Detroit). */
+export function syncWindow(now = Date.now()) {
+  const today = detroitParts(now);
+  const startMs = detroitToUtc(today.year, today.month, today.day);
+  const endDate = new Date(Date.UTC(today.year, today.month - 1, today.day + 7));
+  const endMs = detroitToUtc(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate());
+  return { startMs, endMs };
+}
+
+/** Yield {title, location, cancelled, allDay, s, e} for each ICS occurrence in the window. */
+function* icsEvents(icsText, startMs, endMs) {
+  const vcalendar = new ICAL.Component(ICAL.parse(icsText));
+  for (const { item, start, s, e } of occurrences(vcalendar, startMs, endMs)) {
+    yield {
+      title: item.summary ?? "",
+      location: String(item.location ?? ""),
+      cancelled: String(item.component.getFirstPropertyValue("status") ?? "").toLowerCase() === "cancelled",
+      allDay: start.isDate,
+      s, e,
+    };
+  }
+}
+
+/**
+ * Same shape as icsEvents, from Google Calendar API v3 event resources
+ * (fetched with singleEvents=true, so recurring events are already expanded).
+ */
+function* apiEvents(items, startMs, endMs) {
+  for (const item of items) {
+    const allDay = !item.start?.dateTime;
+    const s = Date.parse(item.start?.dateTime ?? item.start?.date);
+    const e = item.end ? Date.parse(item.end.dateTime ?? item.end.date) : s;
+    if (Number.isNaN(s)) continue;
+    if (!(s < endMs && (e > startMs || (e === s && s >= startMs)))) continue;
+    yield {
+      title: item.summary ?? "",
+      location: item.location ?? "",
+      cancelled: item.status === "cancelled",
+      allDay,
+      s, e,
+    };
+  }
+}
+
 /**
  * Build {queue: 7 Sunday-first strings of 48 half-hour 'o'/'c' slots} for the
  * seven days starting at midnight today (Detroit), for each queue in `queues`.
  * Unmatched timed events are returned rather than prompted for; the caller decides.
  */
 export function buildSchedules(icsText, queues = SYNCABLE_QUEUES, now = Date.now()) {
-  const today = detroitParts(now);
-  const startMs = detroitToUtc(today.year, today.month, today.day);
-  const endDate = new Date(Date.UTC(today.year, today.month - 1, today.day + 7));
-  const endMs = detroitToUtc(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate());
+  const { startMs, endMs } = syncWindow(now);
+  return schedulesFromEvents(icsEvents(icsText, startMs, endMs), queues, startMs, endMs);
+}
 
-  const vcalendar = new ICAL.Component(ICAL.parse(icsText));
+/** buildSchedules for the `items` of Google Calendar API events.list responses. */
+export function buildSchedulesFromApi(items, queues = SYNCABLE_QUEUES, now = Date.now()) {
+  const { startMs, endMs } = syncWindow(now);
+  return schedulesFromEvents(apiEvents(items, startMs, endMs), queues, startMs, endMs);
+}
+
+function schedulesFromEvents(events, queues, startMs, endMs) {
   const slots = Object.fromEntries(
     queues.map((q) => [q, Array.from({ length: 7 }, () => Array(48).fill(CLOSED))]),
   );
   const unmatched = [];
 
-  for (const { item, start, s, e } of occurrences(vcalendar, startMs, endMs)) {
-    const title = item.summary ?? "";
-    const status = String(item.component.getFirstPropertyValue("status") ?? "").toLowerCase();
-    if (status === "cancelled" || start.isDate) continue; // skip cancelled and all-day events
+  for (const { title, location, cancelled, allDay, s, e } of events) {
+    if (cancelled || allDay) continue; // skip cancelled and all-day events
 
-    const queue = classify(title) ?? classify(String(item.location ?? ""));
+    const queue = classify(title) ?? classify(location);
     if (queue === null) {
       const p = detroitParts(s);
       const when = `${DAYS[p.weekday]} ${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")}`;

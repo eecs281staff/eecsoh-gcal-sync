@@ -12,6 +12,13 @@
             border: 1px solid #bbb; border-radius: 5px; }
     input.invalid { border-color: #b42318; background: #fff4f2; }
     .hint { color: #666; margin: 2px 0 0; }
+    fieldset { border: 0; padding: 0; margin: 0; }
+    .choice { display: flex; gap: 6px; align-items: center; font-weight: normal; margin: 4px 0; }
+    .choice input { width: auto; }
+    details { margin-top: 8px; color: #333; }
+    summary { cursor: pointer; font-weight: 600; }
+    details ol { padding-left: 20px; margin: 6px 0; }
+    details li { margin: 3px 0; }
     .buttons { display: flex; gap: 8px; margin-top: 16px; }
     button { padding: 7px 14px; font: inherit; font-weight: 600; border-radius: 6px;
              border: 1px solid #1b1b1b; background: #fff; color: #1b1b1b; cursor: pointer; }
@@ -24,9 +31,37 @@
 <body>
   <h1>EECSOH Calendar Sync settings</h1>
   <form id="form" novalidate>
-    <label for="calendarUrl">Calendar iCal (.ics) URL</label>
-    <input id="calendarUrl" type="url" required>
-    <p class="hint">In Google Calendar: Settings → the calendar → “Public address in iCal format”. Not the embed URL.</p>
+    <h2>Calendar source</h2>
+    <fieldset>
+      <label class="choice"><input type="radio" name="source" value="ics"> Public iCal (.ics) URL (default)</label>
+      <label class="choice"><input type="radio" name="source" value="api"> Google Calendar API key</label>
+    </fieldset>
+
+    <div id="ics-fields">
+      <label for="calendarUrl">Calendar iCal (.ics) URL</label>
+      <input id="calendarUrl" type="url" spellcheck="false">
+      <p class="hint">In Google Calendar: Settings → the calendar → “Public address in iCal format”. Not the embed URL.</p>
+    </div>
+
+    <div id="api-fields" hidden>
+      <label for="calendarId">Calendar ID</label>
+      <input id="calendarId" spellcheck="false" placeholder="abc123@group.calendar.google.com">
+      <label for="apiKey">API key</label>
+      <input id="apiKey" type="password" spellcheck="false" autocomplete="off" placeholder="AIza...">
+      <p class="hint">The calendar must be public. The API key can only read public calendars.</p>
+      <details>
+        <summary>How to get an API key</summary>
+        <ol>
+          <li>Open the <a href="https://console.cloud.google.com/projectcreate" target="_blank">Google Cloud console</a> and create a project, or select one.</li>
+          <li>Go to <a href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com" target="_blank">APIs &amp; Services → Library → Google Calendar API</a> and click <strong>Enable</strong>.</li>
+          <li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank">APIs &amp; Services → Credentials</a>. Click <strong>Create credentials → API key</strong>.</li>
+          <li>Click the new key to edit it. Under <strong>API restrictions</strong>, select <strong>Restrict key</strong> and choose Google Calendar API. Save.</li>
+          <li>Paste the key in the API key field above.</li>
+        </ol>
+        <p>To find the calendar ID, open Google Calendar. Go to Settings → the calendar → <strong>Integrate calendar</strong>. Copy the <strong>Calendar ID</strong>.</p>
+        <p>The calendar must be public. In the same settings page, under <strong>Access permissions for events</strong>, select <strong>Make available to public</strong>.</p>
+      </details>
+    </div>
 
     <h2>EECSOH queue IDs</h2>
     <p class="hint">The 27-character ID from <code>eecsoh.eecs.umich.edu/queues/&lt;ID&gt;</code>. Leave one blank to stop syncing that queue.</p>

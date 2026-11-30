@@ -1,4 +1,4 @@
-import { API_URL, SyncError, buildSchedules, describeChanges } from "./sync-core.js";
+import { API_URL, GCAL_API, SyncError, buildSchedules, buildSchedulesFromApi, describeChanges, syncWindow } from "./sync-core.js";
 import { calendarOrigin, loadConfig } from "./config.js";
 
 const SITE = "https://eecsoh.eecs.umich.edu";
@@ -71,22 +71,63 @@ async function withSessionCookie(session, fn) {
 
 // ---- Sync --------------------------------------------------------------------
 
-async function fetchCalendar(calendarUrl) {
-  if (!(await chrome.permissions.contains({ origins: [calendarOrigin(calendarUrl)] }))) {
-    throw new SyncError(`No permission to read ${new URL(calendarUrl).origin}. Open Settings and click Save to grant it.`);
-  }
-  // Back off when Google rate-limits the feed (429).
+/** fetch() that backs off when Google rate-limits the request (429). */
+async function fetchWithBackoff(url, what) {
   let response;
   for (const delay of [5, 15, 45, 0]) {
-    response = await fetch(calendarUrl, { cache: "no-store" });
+    response = await fetch(url, { cache: "no-store" });
     if (response.status !== 429 || !delay) break;
     const wait = Number(response.headers.get("Retry-After")) || delay;
-    log(`Calendar feed is rate-limited (429); retrying in ${wait}s...`);
+    log(`${what} is rate-limited (429); retrying in ${wait}s...`);
     await new Promise((r) => setTimeout(r, wait * 1000));
   }
-  if (response.status === 429) throw new SyncError("Google is still rate-limiting the calendar feed (429); try again in a few minutes");
+  if (response.status === 429) throw new SyncError(`Google is still rate-limiting the ${what.toLowerCase()} (429); try again in a few minutes`);
+  return response;
+}
+
+async function checkPermission(config) {
+  const origin = calendarOrigin(config);
+  if (!(await chrome.permissions.contains({ origins: [origin] }))) {
+    throw new SyncError(`No permission to read ${origin.slice(0, -2)}. Open Settings and click Save to grant it.`);
+  }
+}
+
+/** Schedules from the public iCal feed. */
+async function schedulesFromIcs(config, queues) {
+  await checkPermission(config);
+  const response = await fetchWithBackoff(config.calendarUrl, "Calendar feed");
   if (!response.ok) throw new SyncError(`Calendar fetch failed: HTTP ${response.status}`);
-  return response.text();
+  return buildSchedules(await response.text(), queues);
+}
+
+/** Schedules from the Google Calendar API (events.list with an API key). */
+async function schedulesFromApi(config, queues) {
+  await checkPermission(config);
+  const { startMs, endMs } = syncWindow();
+  const items = [];
+  let pageToken;
+  do {
+    const url = new URL(`${GCAL_API}/calendars/${encodeURIComponent(config.calendarId)}/events`);
+    url.search = new URLSearchParams({
+      key: config.apiKey,
+      timeMin: new Date(startMs).toISOString(),
+      timeMax: new Date(endMs).toISOString(),
+      singleEvents: "true",
+      maxResults: "2500",
+      fields: "nextPageToken,items(status,summary,location,start,end)",
+      ...(pageToken && { pageToken }),
+    });
+    const response = await fetchWithBackoff(url, "Calendar API");
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const reason = body.error?.message ? `: ${body.error.message}` : "";
+      const hint = response.status === 404 ? " Check the calendar ID, and make sure the calendar is public." : "";
+      throw new SyncError(`Calendar API request failed (HTTP ${response.status})${reason}.${hint}`);
+    }
+    items.push(...(body.items ?? []));
+    pageToken = body.nextPageToken;
+  } while (pageToken);
+  return buildSchedulesFromApi(items, queues);
 }
 
 /** Resolve true if the user chooses to skip the unmatched events. */
@@ -112,13 +153,20 @@ async function sync() {
   const { session } = await chrome.storage.local.get("session");
   if (!session) throw new SyncError("Not authenticated. Click (Re)authenticate first.");
 
-  const { calendarUrl, queueIds } = await loadConfig();
-  if (!calendarUrl) throw new SyncError("No calendar URL is configured. Add it in Settings.");
+  const config = await loadConfig();
+  const { queueIds } = config;
+  if (config.source === "api") {
+    if (!config.calendarId || !config.apiKey) throw new SyncError("The calendar ID or API key is missing. Add them in Settings.");
+  } else if (!config.calendarUrl) {
+    throw new SyncError("No calendar URL is configured. Add it in Settings.");
+  }
   const queues = Object.keys(queueIds).filter((q) => queueIds[q]);
   if (!queues.length) throw new SyncError("No queue IDs are configured. Add them in Settings.");
 
-  log("Fetching calendar...");
-  const { schedules, unmatched } = buildSchedules(await fetchCalendar(calendarUrl), queues);
+  log(config.source === "api" ? "Fetching events from the Calendar API..." : "Fetching calendar...");
+  const { schedules, unmatched } = config.source === "api"
+    ? await schedulesFromApi(config, queues)
+    : await schedulesFromIcs(config, queues);
   if (unmatched.length && !(await askSkip(unmatched))) {
     throw new SyncError(`Calendar event "${unmatched[0].title}" does not match any queue`);
   }
