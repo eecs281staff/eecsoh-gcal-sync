@@ -3,7 +3,7 @@ import { calendarOrigin, loadConfig } from "./config.js";
 
 const SITE = "https://eecsoh.eecs.umich.edu";
 const COOKIE_RULE_ID = 1;
-const RELEASES_API = "https://api.github.com/repos/hardy-ethan/eecsoh-gcal-sync/releases/latest";
+const RELEASES_API = "https://api.github.com/repos/eecs281staff/eecsoh-gcal-sync/releases/latest";
 const RELEASE_CHECK_MS = 6 * 60 * 60 * 1000; // GitHub allows 60 unauthenticated requests/hour
 
 const $ = (id) => document.getElementById(id);
