@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "EECSOH Calendar Sync",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Sync EECSOH queue schedules with the office-hours Google Calendar.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoZ96TL4RrJlsK/5wtR0LpLUPLg9NCx9BKFW9oKB9fQKc8fsnjWpweKhbARPthmAF0KES881nniQnRh1d7c6xqb1YX0NL9tAW7laKriwF7dfqEQHGUU4ONwyMKsu7BSpJ4tASXuVn61Demt1QyODlz560UxPj/6WZoo8DkldJqH9nd5NdMTOCttFwuVRLM37qpVFVzpQlr/mV/FvpZTfK/TMI7Nm9Ic35UoDndq1XfQgtmLc/Ya/trCzE0M6L9Nf/3gw6wCEx3WnDq+DFoKLFdRbp+OecofRMjFDFZgyZtttqJq31CXk9Q9lxmanxZt6GvCShfW2A42CWxb33O2RcgQIDAQAB",
   "action": {
